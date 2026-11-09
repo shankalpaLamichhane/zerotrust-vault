@@ -93,39 +93,82 @@ Hash(n) = SHA-256(Payload(n) || Hash(n-1) || Timestamp || SequenceID)
 
 ---
 
-## 🛠️ Quickstart (Local Docker Environment)
+## 🛠️ Quickstart & Execution
 
 ### Prerequisites
-* Docker & Docker Compose v2.20+
-* Go 1.22+ (for local test client)
+* Go 1.22+
+* Docker & Docker Compose v2.20+ (optional for containerized deployment)
 
-### 1. Launch the Infrastructure Stack
+### 1. Launch the Standalone Server & Visualization Dashboard
 ```bash
 # Clone the repository
 git clone https://github.com/YOUR_USERNAME/zerotrust-vault.git
 cd zerotrust-vault
 
-# Spin up PostgreSQL with logical replication, Kafka, Zookeeper, and Vault Agent
-docker-compose up -d
+# Build binaries and launch the server
+make run
 ```
+Open **[http://localhost:8080](http://localhost:8080)** in any modern web browser to access the interactive dashboard:
+* **Real-time Pipeline Topology:** Animated telemetry from WAL capture to WORM storage.
+* **Cryptographic Hash Chain Explorer:** Inspect SHA-256 blocks, parent hashes, and WORM compliance seals.
+* **Red Team Attack Lab:** Simulate out-of-band DB tampering and observe sub-millisecond audit detection.
+* **Ransomware Threat Simulator:** Infiltrate high-entropy AES ciphertext and observe autonomous circuit-breaker tripping in $< 15$ ms.
+* **Instant Disaster Recovery Replay:** 1-click state reconstruction from immutable WORM event logs with RPO = 0.
+* **Model Context Protocol (MCP) Console:** Test autonomous JSON-RPC 2.0 tool calls in real time.
 
-### 2. Verify Pipeline Ingestion
+---
+
+### 2. Command-Line Interface (CLI) Usage
+
+The project includes a standalone CLI utility for administrative auditing, entropy verification, and benchmark stress testing:
+
 ```bash
-# Check status of Debezium CDC connector
-curl -s http://localhost:8083/connectors/municipal-source/status | jq .
+# Build the CLI
+make build
 
-# Verify Kafka consumer output on mock deed mutations
-docker exec -it kafka /bin/kafka-console-consumer \
-  --bootstrap-server localhost:9092 \
-  --topic municipal.records.deeds \
-  --from-beginning
+# 1. Verify cryptographic hash chain across 100 blocks
+./bin/zerotrust-vault-cli audit --blocks=100
+
+# 2. Simulate out-of-band database tampering at block #50
+./bin/zerotrust-vault-cli audit --blocks=100 --tamper
+
+# 3. Analyze Shannon entropy on ransomware payloads vs benign municipal records
+./bin/zerotrust-vault-cli sentry-check --ransomware
+
+# 4. Execute the scientific benchmark suite across 10,000 transactions
+./bin/zerotrust-vault-cli benchmark --records=10000
 ```
 
+---
+
+### 3. Running Unit, Integration & Benchmark Suites
+
+```bash
+# Execute unit and end-to-end integration tests
+make test
+
+# Execute micro-benchmarks with memory profiling
+make bench
+```
+
+---
+
+### 4. Containerized Multi-Service Deployment (Docker Compose)
+```bash
+# Spin up PostgreSQL with logical replication, Kafka, and the Vault Server
+docker-compose up -d --build
+
+# Check status of the containerized vault
+curl -s http://localhost:8080/api/status | jq .
+```
+
+---
 
 ## 📜 Architecture Decision Records (ADRs)
-* **ADR-001:** [Selection of Debezium CDC over Dual-Write Application Patterns](docs/adr/ADR-001-CDC-vs-DualWrite.md)
-* **ADR-002:** [Two-Phase Commit vs. Saga for Low-Level WAL Stream Ingestion](docs/adr/ADR-002-2PC-vs-Saga.md)
+* **ADR-001:** [Selection of CDC over Dual-Write Application Patterns](docs/adr/ADR-001-CDC-vs-DualWrite.md)
+* **ADR-002:** [Two-Phase Commit vs. Event-Sourced Idempotent Buffering](docs/adr/ADR-002-2PC-vs-Saga.md)
 * **ADR-003:** [Model Context Protocol (MCP) for Telemetry-Driven Automated Mitigation](docs/adr/ADR-003-MCP-Integration.md)
+* **Benchmark Report:** [Experimental Benchmark Evaluation](docs/BENCHMARK_REPORT.md)
 
 ---
 

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZeroTrust-Vault | Resilient Cryptographic Ledger & AI Threat Sentry</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="logo-icon">🛡️</div>
+      <div class="brand-text">
+        <div class="brand-title">ZeroTrust-Vault</div>
+        <div class="brand-subtitle">Cryptographic Ledger & Threat Containment Middleware</div>
+      </div>
+    </div>
+
+    <div class="nav-metrics">
+      <div class="metric-pill" id="system-status-pill">
+        <span class="status-indicator live-pulse"></span>
+        <span class="pill-label">STATUS:</span>
+        <span class="pill-value" id="status-val">INITIALIZING</span>
+      </div>
+
+      <div class="metric-pill">
+        <span class="pill-label">LEDGER BLOCKS:</span>
+        <span class="pill-value font-mono" id="blocks-count-val">0</span>
+      </div>
+
+      <div class="metric-pill">
+        <span class="pill-label">CIRCUIT BREAKER:</span>
+        <span class="pill-value" id="circuit-breaker-val">ARMED</span>
+      </div>
+
+      <div class="metric-pill">
+        <span class="pill-label">INGESTION P99:</span>
+        <span class="pill-value font-mono" id="p99-val">0.00 ms</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-container">
+
+    <!-- Architecture Pipeline Flow -->
+    <section class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">End-to-End Resilient Pipeline Topology</h2>
+        <span class="badge badge-info">Zero-Loss CDC &bull; SHA-256 Ledger &bull; MCP AI Sentry &bull; WORM Storage</span>
+      </div>
+
+      <div class="pipeline-flow">
+        <div class="flow-stage" id="stage-wal">
+          <div class="stage-tag">STAGE 1</div>
+          <div class="stage-icon">🏛️</div>
+          <div class="stage-title">Legacy On-Premise DB</div>
+          <div class="stage-desc">PostgreSQL / Oracle WAL stream (pgoutput plugin)</div>
+          <div class="stage-status"><span class="dot active"></span> Active Capture</div>
+        </div>
+
+        <div class="flow-arrow">➔</div>
+
+        <div class="flow-stage" id="stage-ingest">
+          <div class="stage-tag">STAGE 2</div>
+          <div class="stage-icon">⚡</div>
+          <div class="stage-title">Zero-Loss CDC Engine</div>
+          <div class="stage-desc">Partitioned Kafka FIFO queues with idempotency</div>
+          <div class="stage-status"><span class="dot active"></span> Stream Buffering</div>
+        </div>
+
+        <div class="flow-arrow">➔</div>
+
+        <div class="flow-stage" id="stage-sentry">
+          <div class="stage-tag">STAGE 3</div>
+          <div class="stage-icon">🤖</div>
+          <div class="stage-title">Autonomous AI Sentry</div>
+          <div class="stage-desc">Shannon entropy audit &amp; automated circuit breaker</div>
+          <div class="stage-status" id="sentry-stage-status"><span class="dot active"></span> 24/7 Monitoring</div>
+        </div>
+
+        <div class="flow-arrow">➔</div>
+
+        <div class="flow-stage" id="stage-vault">
+          <div class="stage-tag">STAGE 4</div>
+          <div class="stage-icon">🔗</div>
+          <div class="stage-title">Cryptographic Vault</div>
+          <div class="stage-desc">SHA-256 hash chaining on all transactions</div>
+          <div class="stage-status" id="vault-stage-status"><span class="dot active"></span> Chain Validated</div>
+        </div>
+
+        <div class="flow-arrow">➔</div>
+
+        <div class="flow-stage" id="stage-worm">
+          <div class="stage-tag">STAGE 5</div>
+          <div class="stage-icon">🔒</div>
+          <div class="stage-title">WORM Storage</div>
+          <div class="stage-desc">AWS S3 Object Lock Compliance Mode (Immutable)</div>
+          <div class="stage-status"><span class="dot active"></span> Sealed &amp; Locked</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Simulation & Control Center -->
+    <div class="dashboard-grid">
+
+      <!-- Left Column: Attack & Resilience Simulator -->
+      <div class="grid-col col-control">
+
+        <!-- Live Controls & Incident Lab -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="card-title">Threat Simulation &amp; Recovery Lab</h3>
+            <span class="badge badge-accent">Interactive POC Sandbox</span>
+          </div>
+
+          <p class="card-desc">
+            Execute threat scenarios against the middleware to observe automated tamper detection, Shannon entropy sentry intervention, and event-sourced state reconstruction.
+          </p>
+
+          <div class="action-button-grid">
+            <button class="btn btn-warning" id="btn-tamper">
+              <span class="btn-icon">🚨</span>
+              <div class="btn-text">
+                <span class="btn-title">Simulate DB Tampering</span>
+                <span class="btn-sub">Direct out-of-band edit on historical deed</span>
+              </div>
+            </button>
+
+            <button class="btn btn-danger" id="btn-ransomware">
+              <span class="btn-icon">☣️</span>
+              <div class="btn-text">
+                <span class="btn-title">Simulate Ransomware Attack</span>
+                <span class="btn-sub">High-entropy AES payload bulk injection</span>
+              </div>
+            </button>
+
+            <button class="btn btn-secondary" id="btn-burst">
+              <span class="btn-icon">⚡</span>
+              <div class="btn-text">
+                <span class="btn-title">Simulate Workload Burst</span>
+                <span class="btn-sub">Concurrent stream of 50 municipal records</span>
+              </div>
+            </button>
+
+            <button class="btn btn-success" id="btn-recover">
+              <span class="btn-icon">🔄</span>
+              <div class="btn-text">
+                <span class="btn-title">Instant Disaster Recovery</span>
+                <span class="btn-sub">Replay immutable WORM logs (RPO = 0)</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="action-sub-bar">
+            <button class="btn btn-outline" id="btn-audit">🔍 Trigger On-Demand Audit</button>
+            <button class="btn btn-outline" id="btn-reset-cb">🛡️ Reset Circuit Breaker</button>
+          </div>
+        </div>
+
+        <!-- Create Municipal Record Form -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="card-title">Ingest Public Sector Record</h3>
+            <span class="badge badge-secondary">CDC Ingestion Gateway</span>
+          </div>
+
+          <form id="record-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="entity-type">Record Category</label>
+                <select id="entity-type" class="form-select">
+                  <option value="DEED">Property Deed &amp; Title</option>
+                  <option value="COURT_DOCKET">Judicial Court Docket</option>
+                  <option value="TAX_ASSESSMENT">County Tax Assessment</option>
+                  <option value="VITAL_RECORD">Vital Public Record</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="entity-id">Entity Primary Key</label>
+                <input type="text" id="entity-id" class="form-input" placeholder="e.g. DEED-2026-TX-0891" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="jurisdiction">County / Municipal Jurisdiction</label>
+                <input type="text" id="jurisdiction" class="form-input" value="Travis County, TX">
+              </div>
+              <div class="form-group">
+                <label for="session-id">Clerk / Agent Session ID</label>
+                <input type="text" id="session-id" class="form-input" value="clerk-session-austin-01">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="payload">Transaction Payload (JSON)</label>
+              <textarea id="payload" class="form-textarea" rows="3">{ "grantor": "Austin Land Trust", "grantee": "Capital Metro Transit Authority", "consideration_usd": 1250000.00, "parcel_id": "78701-094-11" }</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="btn-submit-record">
+              ⚡ Intercept &amp; Commit to Ledger
+            </button>
+          </form>
+        </div>
+
+        <!-- Telemetry Gauges -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="card-title">Real-Time Threat &amp; Performance Telemetry</h3>
+            <span class="badge badge-info">Sub-Millisecond Resolution</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-name">Throughput Capacity</div>
+              <div class="metric-number" id="throughput-val">0.0</div>
+              <div class="metric-unit">writes / sec</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-name">Mean Shannon Entropy</div>
+              <div class="metric-number" id="entropy-mean-val">3.82</div>
+              <div class="metric-unit">bits/byte (threshold: 7.20)</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-name">Ingestion Latency (p50)</div>
+              <div class="metric-number" id="p50-val">0.08</div>
+              <div class="metric-unit">milliseconds</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-name">Ransomware Containment</div>
+              <div class="metric-number font-accent" id="containment-val">&lt; 15 ms</div>
+              <div class="metric-unit">target &lt; 200 ms SLA</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Live Ledger Explorer & Alerts -->
+      <div class="grid-col col-explorer">
+
+        <!-- Live Incident & Sentry Notifications -->
+        <div class="section-card alert-container" id="alert-box" style="display: none;">
+          <div class="alert-content">
+            <div class="alert-icon" id="alert-icon">🚨</div>
+            <div class="alert-details">
+              <div class="alert-title" id="alert-title">SECURITY EVENT DETECTED</div>
+              <div class="alert-msg" id="alert-msg">Details of security event...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cryptographic Ledger Chain Visualizer -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="card-title">Cryptographic SHA-256 Audit Chain</h3>
+            <div class="chain-header-actions">
+              <span class="badge badge-success" id="chain-status-badge">CHAIN VERIFIED</span>
+              <button class="btn btn-xs btn-outline" id="btn-refresh-chain">Refresh Chain</button>
+            </div>
+          </div>
+
+          <p class="card-desc">
+            Append-only hash chain linking each transaction to its predecessor: <code>Hash(n) = SHA-256(Payload || PrevHash || Timestamp || Nonce)</code>.
+          </p>
+
+          <div class="chain-scroll-container" id="chain-list">
+            <!-- Dynamic Blocks Injected Here -->
+            <div class="chain-loading">Loading immutable audit ledger...</div>
+          </div>
+        </div>
+
+        <!-- Model Context Protocol (MCP) Terminal -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="card-title">Model Context Protocol (MCP) Telemetry Console</h3>
+            <span class="badge badge-info">JSON-RPC 2.0 Agent Interface</span>
+          </div>
+
+          <div class="mcp-quick-actions">
+            <button class="btn btn-xs btn-secondary" onclick="runMCPTool('vault_audit_ledger', {})">vault_audit_ledger</button>
+            <button class="btn btn-xs btn-secondary" onclick="runMCPTool('vault_get_telemetry', {})">vault_get_telemetry</button>
+            <button class="btn btn-xs btn-secondary" onclick="runMCPTool('vault_inspect_entropy', {payload: 'Sample municipal deed plaintext'})">vault_inspect_entropy</button>
+            <button class="btn btn-xs btn-secondary" onclick="runMCPTool('vault_replay_recovery', {})">vault_replay_recovery</button>
+          </div>
+
+          <div class="mcp-output-box" id="mcp-console-output">
+            // Model Context Protocol (MCP) agent connection active.
+            // Click any tool above or send autonomous JSON-RPC 2.0 instructions to /mcp.
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <span><strong>ZeroTrust-Vault</strong> &bull; Resilient Public Sector Cloud Middleware &bull; Open-Source Reference Architecture</span>
+      <span>PostgreSQL Logical Replication &bull; SHA-256 Hash Chaining &bull; AWS S3 Object Lock &bull; MCP Threat Sentry</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
