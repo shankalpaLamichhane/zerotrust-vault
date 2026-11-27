@@ -80,12 +80,12 @@ func TestEndToEndPipeline_FullLifecycle(t *testing.T) {
 		t.Fatalf("Expected 26 blocks (including genesis), got %d", audit1.TotalBlocks)
 	}
 
-	// 4. Simulate Ransomware Infiltration & Verify Automated Containment (< 50ms)
+	// 4. Simulate Silent Corruption Infiltration & Verify Automated Containment (< 50ms)
 	highEntropyCipher := make([]byte, 1024)
 	_, _ = rand.Read(highEntropyCipher)
 
 	maliciousEv := &models.MutationEvent{
-		EntityID:     "DEED-RANSOMWARE-VICTIM",
+		EntityID:     "DEED-CORRUPTED-VICTIM",
 		EntityType:   models.RecordTypeDeed,
 		Jurisdiction: "Travis County, TX",
 		OpType:       models.OpUpdate,
@@ -97,7 +97,7 @@ func TestEndToEndPipeline_FullLifecycle(t *testing.T) {
 	containmentTime := time.Since(startContainment)
 
 	if sentryErr == nil {
-		t.Fatalf("Sentry failed to intercept high-entropy ransomware payload!")
+		t.Fatalf("Sentry failed to intercept high-entropy corrupted payload!")
 	}
 	if !threatSentry.CircuitBreaker().IsOpen() {
 		t.Fatalf("Circuit breaker MUST be tripped after attack")

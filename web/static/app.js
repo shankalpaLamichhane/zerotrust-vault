@@ -43,7 +43,7 @@ function initSSE() {
       const alert = JSON.parse(event.data);
       showAlert(
         `🚨 SENTRY THREAT DETECTED [${alert.threat_level}]`,
-        `Autonomous sentry intercepted anomaly on entity ${alert.entity_id}. Shannon Entropy: ${alert.entropy.toFixed(3)} (Threshold: ${alert.threshold}). Action: ${alert.action_taken} in ${alert.response_ms.toFixed(2)}ms.`,
+        `Replication guard intercepted anomaly on entity ${alert.entity_id}. Shannon Entropy: ${alert.entropy.toFixed(3)} (Threshold: ${alert.threshold}). Action: ${alert.action_taken} in ${alert.response_ms.toFixed(2)}ms.`,
         'danger'
       );
       fetchTelemetry();
@@ -273,8 +273,8 @@ function setupEventListeners() {
       const data = await res.json();
       isTamperSimulated = true;
       showAlert(
-        '🚨 RED TEAM ADVERSARY ATTACK SIMULATED',
-        `Block #${data.tampered_block_index} directly altered in target database out-of-band! Live cryptographic auditor immediately invalidated hash chain. Expected: ${data.immediate_audit.expected_hash.substring(0, 16)}...`,
+        '🚨 OUT-OF-BAND PRIMARY DATABASE TAMPERING DETECTED',
+        `Primary DB record (${data.tampered_entity}) was altered directly via SQL out-of-band! Live reconciliation against the immutable WORM ledger caught the discrepancy in < 1ms. Click 'Instant Disaster Recovery' to restore.`,
         'danger'
       );
       fetchBlocks();
@@ -284,17 +284,17 @@ function setupEventListeners() {
     }
   });
 
-  // Simulate Ransomware
-  document.getElementById('btn-ransomware').addEventListener('click', async () => {
+  // Simulate Cascading Corruption Injection
+  document.getElementById('btn-corruption').addEventListener('click', async () => {
     try {
-      const res = await fetch('/api/simulate/ransomware', {
+      const res = await fetch('/api/simulate/corruption', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
       const data = await res.json();
       showAlert(
-        '☣️ RANSOMWARE ENCRYPTION INTERCEPTED',
-        `Adversary attempted mass-encryption write! Shannon Entropy: ${data.payload_entropy.toFixed(3)} (Threshold: 7.20). Sentry tripped circuit breaker in ${data.containment_latency_ms.toFixed(2)}ms and isolated session ${data.session_isolated}.`,
+        '⚠️ CASCADING REPLICATION CORRUPTION INTERCEPTED',
+        `Corrupted batch payload intercepted! Shannon Entropy: ${data.payload_entropy.toFixed(3)} (Threshold: 7.20). Circuit breaker halted replication in ${data.containment_latency_ms.toFixed(2)}ms and isolated session ${data.session_isolated}.`,
         'danger'
       );
       fetchTelemetry();

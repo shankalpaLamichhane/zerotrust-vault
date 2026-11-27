@@ -12,7 +12,7 @@ import (
 	"github.com/zerotrust-vault/vault/pkg/sentry"
 )
 
-// Server implements Model Context Protocol (MCP) server for autonomous threat auditing.
+// Server implements Model Context Protocol (MCP) server for programmatic replication auditing and recovery control.
 type Server struct {
 	ledger         *ledger.CryptographicLedger
 	sentry         *sentry.ThreatSentry
@@ -48,13 +48,13 @@ func (s *Server) AvailableTools() []Tool {
 		},
 		{
 			Name:        "vault_inspect_entropy",
-			Description: "Calculates Shannon entropy on text data and classifies threat probability (detects ransomware encryption signatures).",
+			Description: "Calculates Shannon entropy on text data and classifies threat probability (detects payload corruption and data malformation signatures).",
 			InputSchema: InputSchema{
 				Type: "object",
 				Properties: map[string]PropertyDef{
 					"payload": {
 						Type:        "string",
-						Description: "The raw query or transaction payload to analyze for high-entropy ransomware patterns.",
+						Description: "The raw transaction payload to analyze for high-entropy corruption patterns.",
 					},
 				},
 				Required: []string{"payload"},
@@ -117,7 +117,7 @@ func (s *Server) HandleRPC(reqBytes []byte) ([]byte, error) {
 		res := map[string]interface{}{
 			"protocolVersion": "2024-11-05",
 			"serverInfo": map[string]string{
-				"name":    "zerotrust-vault-mcp-sentry",
+				"name":    "zerotrust-vault-mcp-controller",
 				"version": "1.0.0",
 			},
 			"capabilities": map[string]interface{}{
@@ -200,12 +200,12 @@ func (s *Server) executeTool(toolName string, args map[string]interface{}) (stri
 			return "Missing required string parameter: payload", true
 		}
 		entropy := sentry.ComputeShannonEntropy([]byte(payload))
-		category, isRansomware := sentry.ClassifyEntropy(entropy, 7.2)
+		category, isCorrupted := sentry.ClassifyEntropy(entropy, 7.2)
 		res := map[string]interface{}{
 			"payload_length": len(payload),
 			"entropy":        entropy,
 			"category":       category,
-			"is_ransomware":  isRansomware,
+			"is_corrupted":   isCorrupted,
 		}
 		b, _ := json.MarshalIndent(res, "", "  ")
 		return string(b), false
@@ -213,7 +213,7 @@ func (s *Server) executeTool(toolName string, args map[string]interface{}) (stri
 	case "vault_trip_circuit_breaker":
 		reason, _ := args["reason"].(string)
 		if reason == "" {
-			reason = "Manual invocation via MCP AI sentry tool"
+			reason = "Manual invocation via MCP controller tool"
 		}
 		sessionID, _ := args["session_id"].(string)
 		s.sentry.CircuitBreaker().Trip(reason, sessionID, 0.5)

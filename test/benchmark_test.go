@@ -114,7 +114,7 @@ func BenchmarkDisasterRecoveryReplay_1000Blocks(b *testing.B) {
 	}
 }
 
-func BenchmarkThreatSentryRansomwareInspection(b *testing.B) {
+func BenchmarkThreatSentryCorruptionInspection(b *testing.B) {
 	s := sentry.NewThreatSentry(sentry.DefaultSentryConfig())
 
 	cipherPayload := make([]byte, 1024)

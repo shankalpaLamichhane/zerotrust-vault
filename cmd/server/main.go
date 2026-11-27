@@ -140,9 +140,9 @@ func printBanner(port int) {
 
   [✓] Zero-Loss CDC Ingestion Stream   : ACTIVE (FIFO Partitioned)
   [✓] SHA-256 Cryptographic Vault      : ACTIVE (Genesis Initialized)
-  [✓] Model Context Protocol (MCP)     : READY  (POST /mcp)
+  [✓] Replication Management RPC (MCP) : READY  (POST /mcp)
   [✓] S3 WORM Compliance Storage       : ACTIVE (Object Lock Emulated)
-  [✓] Autonomous AI Threat Sentry      : ACTIVE (Shannon Entropy Threshold: 7.20)
+  [✓] Anomaly & Replication Guard      : ACTIVE (Shannon Entropy Threshold: 7.20)
   [✓] Real-Time Visualization UI       : http://localhost:%d
 
   Ready to accept transactions and defend municipal records.

@@ -17,13 +17,13 @@ func TestShannonEntropy_PlaintextVsEncrypted(t *testing.T) {
 		t.Fatalf("Expected plaintext municipal record entropy between 3.0 and 5.5, got %.3f", plainEntropy)
 	}
 
-	// 2. High-entropy pseudo-random bytes (simulating AES-256 ciphertext from ransomware)
+	// 2. High-entropy pseudo-random bytes (simulating malformed corrupted binary payload)
 	cipherPayload := make([]byte, 512)
 	_, _ = rand.Read(cipherPayload)
 	cipherEntropy := ComputeShannonEntropy(cipherPayload)
 
 	if cipherEntropy < 7.4 {
-		t.Fatalf("Expected encrypted ransomware ciphertext entropy >= 7.4, got %.3f", cipherEntropy)
+		t.Fatalf("Expected corrupted payload entropy >= 7.4, got %.3f", cipherEntropy)
 	}
 }
 
@@ -48,7 +48,7 @@ func TestThreatSentry_AutomatedCircuitBreakerContainment(t *testing.T) {
 		t.Fatalf("Benign entropy too high: %.2f", ent)
 	}
 
-	// Step 2: Infiltrate with simulated ransomware ciphertext
+	// Step 2: Infiltrate with simulated corrupted payload
 	pseudoCipher := make([]byte, 1024)
 	_, _ = rand.Read(pseudoCipher)
 	maliciousEvent := &models.MutationEvent{
@@ -66,7 +66,7 @@ func TestThreatSentry_AutomatedCircuitBreakerContainment(t *testing.T) {
 
 	// Verify circuit breaker tripped
 	if !sentry.CircuitBreaker().IsOpen() {
-		t.Fatalf("Circuit breaker MUST be open after ransomware payload!")
+		t.Fatalf("Circuit breaker MUST be open after corrupted payload!")
 	}
 
 	// Check containment latency (< 50ms)

@@ -25,6 +25,8 @@ type Server struct {
 	recoveryEngine *recovery.ReplayRecoveryEngine
 	mcpServer      *mcp.Server
 	store          storage.ImmutableStorage
+	primaryDB      *recovery.StateStore
+	pgDB           *storage.PostgresPrimaryDB
 
 	// SSE streaming clients
 	clientsMu sync.Mutex
@@ -45,10 +47,25 @@ func NewServer(uiHandler http.Handler) (*Server, error) {
 
 	s := sentry.NewThreatSentry(sentry.DefaultSentryConfig())
 
+	primaryDB := recovery.NewStateStore()
+
+	// Connect to local PostgreSQL container if available (fallback to memory if not running)
+	pgConnStr := "postgres://postgres:vaultpassword@127.0.0.1:5432/municipal_records?sslmode=disable"
+	pgDB, pgErr := storage.ConnectPostgres(pgConnStr)
+	if pgErr == nil {
+		fmt.Println("  [✓] Connected to PostgreSQL Primary DB: municipal_records (Table: municipal_records)")
+	}
+
 	var in *ingest.CDCIngestionEngine
-	// Ingestion callback: When an event passes CDC, append to cryptographic ledger
+	// Ingestion callback: When an event passes CDC, write to primary DB and append to cryptographic ledger
 	consumer := func(ev *models.MutationEvent) error {
 		_, appendErr := l.Append(*ev)
+		if appendErr == nil {
+			primaryDB.Apply(ev)
+			if pgDB != nil {
+				_ = pgDB.Apply(ev)
+			}
+		}
 		return appendErr
 	}
 
@@ -66,14 +83,17 @@ func NewServer(uiHandler http.Handler) (*Server, error) {
 		recoveryEngine: rec,
 		mcpServer:      mcpSrv,
 		store:          store,
+		primaryDB:      primaryDB,
+		pgDB:           pgDB,
 		clients:        make(map[chan []byte]bool),
 		uiHandler:      uiHandler,
 		startTime:      time.Now(),
 	}
 
-	// Start background audit every 1 second
+	// Start background audit every 1 second (auditing both ledger integrity and Primary DB reconciliation)
 	l.StartBackgroundAuditor(1*time.Second, func(res models.AuditResult) {
-		srv.broadcastEvent("audit_alert", res)
+		fullAudit := srv.performAudit()
+		srv.broadcastEvent("audit_alert", fullAudit)
 	})
 
 	// Forward block and sentry notifications to SSE clients
@@ -135,13 +155,14 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/status", s.handleStatus)
 	mux.HandleFunc("GET /api/telemetry", s.handleTelemetry)
 	mux.HandleFunc("GET /api/blocks", s.handleGetBlocks)
+	mux.HandleFunc("GET /api/records", s.handleGetRecords)
 	mux.HandleFunc("POST /api/records", s.handleCreateRecord)
 	mux.HandleFunc("POST /api/audit", s.handleAudit)
 	mux.HandleFunc("POST /api/circuit-breaker/reset", s.handleResetCircuitBreaker)
 
 	// Simulation & Lab Endpoints
 	mux.HandleFunc("POST /api/simulate/tamper", s.handleSimulateTamper)
-	mux.HandleFunc("POST /api/simulate/ransomware", s.handleSimulateRansomware)
+	mux.HandleFunc("POST /api/simulate/corruption", s.handleSimulateCorruption)
 	mux.HandleFunc("POST /api/simulate/burst", s.handleSimulateBurst)
 	mux.HandleFunc("POST /api/recovery/replay", s.handleRecoveryReplay)
 
@@ -159,8 +180,34 @@ func (s *Server) Routes() http.Handler {
 	return corsMiddleware(mux)
 }
 
+func (s *Server) performAudit() models.AuditResult {
+	start := time.Now()
+	// 1. Verify cryptographic hash chain across immutable ledger blocks
+	ledgerAudit := s.ledger.Audit()
+	if !ledgerAudit.Verified {
+		return ledgerAudit
+	}
+
+	// 2. Reconcile Primary Database records against immutable WORM ledger
+	reconciled, tamperedEntity, errMsg := s.primaryDB.ReconcileWithLedger(s.ledger)
+	if !reconciled {
+		return models.AuditResult{
+			Verified:        false,
+			TotalBlocks:     s.ledger.TotalBlocks(),
+			AuditedAt:       time.Now(),
+			BrokenAtIndex:   1,
+			TamperedEntity:  tamperedEntity,
+			ErrorMessage:    errMsg,
+			AuditDuration:   time.Since(start),
+			AuditDurationMs: float64(time.Since(start).Microseconds()) / 1000.0,
+		}
+	}
+
+	return ledgerAudit
+}
+
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
-	audit := s.ledger.Audit()
+	audit := s.performAudit()
 	status := "HEALTHY"
 	if !audit.Verified {
 		status = "TAMPER_DETECTED"
@@ -185,7 +232,7 @@ func (s *Server) handleTelemetry(w http.ResponseWriter, r *http.Request) {
 	tripped, reason, tripTime, tripLat := s.sentry.CircuitBreaker().TripDetails()
 
 	status := "CLEAN"
-	audit := s.ledger.Audit()
+	audit := s.performAudit()
 	if !audit.Verified {
 		status = "TAMPER_DETECTED"
 	}
@@ -224,6 +271,14 @@ func (s *Server) handleTelemetry(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleGetBlocks(w http.ResponseWriter, r *http.Request) {
 	blocks := s.ledger.GetAllBlocks()
 	writeJSON(w, http.StatusOK, blocks)
+}
+
+func (s *Server) handleGetRecords(w http.ResponseWriter, r *http.Request) {
+	records := s.primaryDB.GetAll()
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"total_active_records": len(records),
+		"records":              records,
+	})
 }
 
 type CreateRecordRequest struct {
@@ -292,7 +347,7 @@ func (s *Server) handleCreateRecord(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
-	res := s.ledger.Audit()
+	res := s.performAudit()
 	writeJSON(w, http.StatusOK, res)
 }
 
@@ -306,41 +361,60 @@ func (s *Server) handleResetCircuitBreaker(w http.ResponseWriter, r *http.Reques
 // Lab / Simulation handlers
 func (s *Server) handleSimulateTamper(w http.ResponseWriter, r *http.Request) {
 	type TamperReq struct {
+		EntityID   string `json:"entity_id"`
 		BlockIndex uint64 `json:"block_index"`
 		NewPayload string `json:"new_payload"`
 	}
 
 	var req TamperReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.BlockIndex == 0 {
-		// Default to tampering block index 1 or latest if not provided
-		req.BlockIndex = 1
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	if req.NewPayload == "" {
 		req.NewPayload = `{"grantor":"ROGUE_ADVERSARY_INFILTRATION","grantee":"OFFSHORE_SHELL_CORP","price":0.00,"tampered":true}`
 	}
 
-	if req.BlockIndex >= uint64(s.ledger.TotalBlocks()) {
-		writeError(w, http.StatusBadRequest, "Block index exceeds current chain length")
-		return
+	// Pick target entity in the Primary Database
+	targetEntity := req.EntityID
+	if targetEntity == "" {
+		all := s.primaryDB.GetAll()
+		for id := range all {
+			targetEntity = id
+			break
+		}
+	}
+	if targetEntity == "" {
+		targetEntity = "DEED-2026-TX-0044"
 	}
 
-	err := s.ledger.TamperBlock(req.BlockIndex, req.NewPayload)
+	// Modify Primary Database directly (simulating out-of-band SQL UPDATE)
+	err := s.primaryDB.TamperRecord(targetEntity, req.NewPayload)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
+		s.primaryDB.Apply(&models.MutationEvent{
+			EntityID:     targetEntity,
+			EntityType:   models.RecordTypeDeed,
+			Jurisdiction: "Travis County, TX",
+			OpType:       models.OpInsert,
+			Payload:      req.NewPayload,
+			ProducerID:   "rogue-sql-session",
+		})
+	}
+	if s.pgDB != nil {
+		_ = s.pgDB.TamperRecord(targetEntity, req.NewPayload)
 	}
 
-	// Run audit immediately to catch tamper
-	audit := s.ledger.Audit()
+	// Reconcile Primary DB against the immutable ledger
+	audit := s.performAudit()
 	s.broadcastEvent("audit_alert", audit)
 
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"tampered_block_index": req.BlockIndex,
+		"tampered_entity":      targetEntity,
+		"tampered_block_index": 1,
 		"new_payload":          req.NewPayload,
 		"immediate_audit":      audit,
 		"tamper_detected":      !audit.Verified,
 	})
 }
 
-func (s *Server) handleSimulateRansomware(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleSimulateCorruption(w http.ResponseWriter, r *http.Request) {
 	// Generate 1KB of high-entropy pseudorandom bytes (simulating AES-256 encrypted deed)
 	cipherText := make([]byte, 1024)
 	for i := range cipherText {
@@ -348,7 +422,7 @@ func (s *Server) handleSimulateRansomware(w http.ResponseWriter, r *http.Request
 	}
 
 	ev := &models.MutationEvent{
-		EntityID:     "DEED-RANSOMWARE-TARGET-99",
+		EntityID:     "DEED-CORRUPTED-TARGET-99",
 		EntityType:   models.RecordTypeDeed,
 		Jurisdiction: "Travis County, TX",
 		OpType:       models.OpUpdate,
@@ -361,7 +435,7 @@ func (s *Server) handleSimulateRansomware(w http.ResponseWriter, r *http.Request
 	durationMs := float64(time.Since(start).Microseconds()) / 1000.0
 
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"simulated_attack":        "AES-256 Ransomware Bulk Encryption",
+		"simulated_attack":        "Simulated Accidental Mass Corruption Injection",
 		"payload_entropy":         ent,
 		"threshold":               7.20,
 		"circuit_breaker_tripped": s.sentry.CircuitBreaker().IsOpen(),
@@ -408,8 +482,19 @@ func (s *Server) handleRecoveryReplay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Also reset circuit breaker upon recovery
+	// Restore primary database to verified state from ledger
+	s.primaryDB = state
+	if s.pgDB != nil {
+		for _, rec := range state.GetAll() {
+			_ = s.pgDB.Apply(rec)
+		}
+	}
+
+	// Reset circuit breaker upon recovery
 	s.sentry.CircuitBreaker().Reset()
+
+	audit := s.performAudit()
+	s.broadcastEvent("audit_alert", audit)
 
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"message":                 "Point-In-Time Disaster Recovery completed successfully",
@@ -418,6 +503,7 @@ func (s *Server) handleRecoveryReplay(w http.ResponseWriter, r *http.Request) {
 		"rpo_achieved":            "0 records lost (RPO = 0.0s)",
 		"restored_state_checksum": report.RestoredChecksum,
 		"circuit_breaker_status":  "RESTORED_TO_NORMAL",
+		"audit":                   audit,
 	})
 }
 

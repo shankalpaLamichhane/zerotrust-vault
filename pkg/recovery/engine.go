@@ -48,6 +48,68 @@ func (s *StateStore) Count() int {
 	return len(s.records)
 }
 
+// TamperRecord simulates an out-of-band SQL UPDATE or direct storage alteration on the primary database,
+// bypassing the application and CDC streaming pipeline.
+func (s *StateStore) TamperRecord(entityID string, tamperedPayload string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	rec, found := s.records[entityID]
+	if !found {
+		return fmt.Errorf("entity %s not found in primary database", entityID)
+	}
+	tamperedRec := *rec
+	tamperedRec.Payload = tamperedPayload
+	s.records[entityID] = &tamperedRec
+	return nil
+}
+
+// GetAll returns a copy of all current primary database records.
+func (s *StateStore) GetAll() map[string]*models.MutationEvent {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	res := make(map[string]*models.MutationEvent, len(s.records))
+	for k, v := range s.records {
+		cp := *v
+		res[k] = &cp
+	}
+	return res
+}
+
+// ReconcileWithLedger audits the Primary Database against the immutable WORM ledger,
+// detecting any out-of-band record tampering in the primary database.
+func (s *StateStore) ReconcileWithLedger(l *ledger.CryptographicLedger) (bool, string, string) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	allBlocks := l.GetAllBlocks()
+	latestAuthoritative := make(map[string]*models.MutationEvent)
+	for _, block := range allBlocks {
+		if block.Index == 0 {
+			continue
+		}
+		ev := block.Event
+		if ev.OpType == models.OpDelete {
+			delete(latestAuthoritative, ev.EntityID)
+		} else {
+			latestAuthoritative[ev.EntityID] = &ev
+		}
+	}
+
+	for entityID, authEv := range latestAuthoritative {
+		liveRec, exists := s.records[entityID]
+		if !exists {
+			return false, entityID, fmt.Sprintf("Primary DB row missing for entity %s (present in authoritative WORM ledger)", entityID)
+		}
+		if liveRec.Payload != authEv.Payload {
+			return false, entityID, fmt.Sprintf("Out-of-band database tampering detected on %s: Primary DB row altered directly via SQL! Expected payload from immutable ledger: '%s', Found in live DB: '%s'", entityID, authEv.Payload, liveRec.Payload)
+		}
+	}
+
+	return true, "", ""
+}
+
 // ComputeStateChecksum calculates a canonical SHA-256 fingerprint across all active entities.
 func (s *StateStore) ComputeStateChecksum() string {
 	s.mu.RLock()

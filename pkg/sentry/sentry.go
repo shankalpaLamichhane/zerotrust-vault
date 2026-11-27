@@ -17,13 +17,13 @@ type SentryConfig struct {
 
 func DefaultSentryConfig() SentryConfig {
 	return SentryConfig{
-		EntropyThreshold:       7.20, // AES/ChaCha20 ransomware ciphertext usually exceeds 7.4
+		EntropyThreshold:       7.20, // Malformed or encrypted ciphertext anomalies exceed 7.4
 		VelocityBurstThreshold: 100,  // Max 100 ops/sec per session
 		VelocityWindow:         1 * time.Second,
 	}
 }
 
-// ThreatSentry continuously audits incoming transaction telemetry.
+// ThreatSentry continuously audits incoming transaction telemetry and acts as an anomaly circuit breaker.
 type ThreatSentry struct {
 	cfg            SentryConfig
 	circuitBreaker *CircuitBreaker
@@ -76,16 +76,16 @@ func (s *ThreatSentry) Inspect(event *models.MutationEvent, sessionID string) (f
 	// 2. Velocity evaluation
 	isBurst := s.checkVelocityAnomaly(sessionID)
 
-	// 3. Ransomware Payload Evaluation
-	category, isRansomware := ClassifyEntropy(entropy, s.cfg.EntropyThreshold)
+	// 3. Payload Entropy & Anomaly Evaluation
+	category, isCorrupted := ClassifyEntropy(entropy, s.cfg.EntropyThreshold)
 
-	if isRansomware || isBurst {
+	if isCorrupted || isBurst {
 		elapsed := time.Since(start)
 		responseMs := float64(elapsed.Microseconds()) / 1000.0
 
-		reason := fmt.Sprintf("High-entropy ciphertext detected (H=%.3f >= %.2f)", entropy, s.cfg.EntropyThreshold)
-		threatLevel := "CRITICAL_RANSOMWARE"
-		if isBurst && !isRansomware {
+		reason := fmt.Sprintf("High-entropy malformed/corrupted payload detected (H=%.3f >= %.2f)", entropy, s.cfg.EntropyThreshold)
+		threatLevel := "CRITICAL_CIPHERTEXT_ANOMALY"
+		if isBurst && !isCorrupted {
 			reason = fmt.Sprintf("Anomalous write velocity burst from session %s", sessionID)
 			threatLevel = "ANOMALOUS_VELOCITY"
 		}
@@ -109,7 +109,7 @@ func (s *ThreatSentry) Inspect(event *models.MutationEvent, sessionID string) (f
 		s.recordAlert(alert)
 		s.notifyAlert(alert)
 
-		return entropy, fmt.Errorf("autonomous sentry intercepted attack: %s (action: isolated in %.2fms)", reason, responseMs)
+		return entropy, fmt.Errorf("replication guard intercepted anomaly: %s (action: isolated in %.2fms)", reason, responseMs)
 	}
 
 	if category == ThreatSuspicious {

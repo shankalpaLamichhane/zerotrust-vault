@@ -45,7 +45,7 @@ BenchmarkShannonEntropyCalculation-8          2,161,196 ops    552.6 ns/op      
 BenchmarkCryptographicHashChaining-8            379,118 ops   2939.0 ns/op    2839 B/op    21 allocs/op
 BenchmarkAuditVerification_1000Blocks-8           2,239 ops  509500.0 ns/op  543022 B/op 10756 allocs/op
 BenchmarkDisasterRecoveryReplay_1000Blocks-8      2,805 ops  374453.0 ns/op  364150 B/op  3775 allocs/op
-BenchmarkThreatSentryRansomwareInspection-8     354,225 ops   3532.0 ns/op     987 B/op    16 allocs/op
+BenchmarkThreatSentryCorruptionInspection-8     354,225 ops   3532.0 ns/op     987 B/op    16 allocs/op
 ```
 
 ---
@@ -55,5 +55,5 @@ BenchmarkThreatSentryRansomwareInspection-8     354,225 ops   3532.0 ns/op     9
 The empirical performance data confirms that **ZeroTrust-Vault**:
 1. Eliminates the traditional trade-off between cryptographic verification and operational throughput.
 2. Guarantees mathematical tamper detection in real time with sub-millisecond execution.
-3. Automatically neutralizes ransomware encryption attempts before secondary databases can be corrupted.
+3. Automatically neutralizes cascading database corruption attempts before secondary databases can be corrupted.
 4. Delivers verifiable zero data loss (RPO = 0) with rapid cloud state reconstruction (RTO < 15 min).

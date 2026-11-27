@@ -48,7 +48,7 @@ Usage:
 
 Available Commands:
   audit          Verify SHA-256 hash-chain integrity of the append-only ledger
-  sentry-check   Analyze Shannon entropy of a payload and classify ransomware threat
+  sentry-check   Analyze Shannon entropy of a payload and classify corrupted or malformed payload threat
   benchmark      Execute scientific throughput, latency, and recovery benchmark suite
   help           Display this guide`)
 }
@@ -104,14 +104,14 @@ func runAuditCmd(args []string) {
 func runSentryCheckCmd(args []string) {
 	fs := flag.NewFlagSet("sentry-check", flag.ExitOnError)
 	payload := fs.String("payload", "", "Text payload to inspect")
-	ransomware := fs.Bool("ransomware", false, "Generate simulated high-entropy AES ciphertext")
+	corrupt := fs.Bool("corrupt", false, "Generate simulated high-entropy corrupted payload")
 	_ = fs.Parse(args)
 
 	var data []byte
-	if *ransomware {
+	if *corrupt {
 		data = make([]byte, 512)
 		_, _ = rand.Read(data)
-		fmt.Println("[*] Generated 512 bytes of simulated AES ransomware ciphertext.")
+		fmt.Println("[*] Generated 512 bytes of simulated corrupted payload.")
 	} else if *payload != "" {
 		data = []byte(*payload)
 	} else {
@@ -120,13 +120,13 @@ func runSentryCheckCmd(args []string) {
 	}
 
 	entropy := sentry.ComputeShannonEntropy(data)
-	cat, isRansom := sentry.ClassifyEntropy(entropy, 7.20)
+	cat, isCorrupt := sentry.ClassifyEntropy(entropy, 7.20)
 
 	fmt.Printf("\nShannon Entropy Analysis:\n")
 	fmt.Printf("  Entropy Score : %.4f bits/byte (Scale: 0.0 - 8.0)\n", entropy)
 	fmt.Printf("  Classification: %s\n", cat)
-	fmt.Printf("  Ransomware Alert: %v\n", isRansom)
-	if isRansom {
+	fmt.Printf("  Corruption Alert: %v\n", isCorrupt)
+	if isCorrupt {
 		fmt.Println("  Action Taken  : Immediate automated circuit breaker isolation (< 50ms SLA).")
 	} else {
 		fmt.Println("  Action Taken  : Cleared for WAL CDC ingestion buffer.")

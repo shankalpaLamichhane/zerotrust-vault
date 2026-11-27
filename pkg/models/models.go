@@ -84,13 +84,14 @@ type AuditResult struct {
 	ErrorMessage    string        `json:"error_message,omitempty"`
 	AuditDuration   time.Duration `json:"audit_duration"`
 	AuditDurationMs float64       `json:"audit_duration_ms"`
+	TamperedEntity  string        `json:"tampered_entity,omitempty"`
 }
 
-// SentryAlert records a threat anomaly intercepted by the autonomous sentry.
+// SentryAlert records a threat anomaly intercepted by the replication guard.
 type SentryAlert struct {
 	AlertID      string    `json:"alert_id"`
 	Timestamp    time.Time `json:"timestamp"`
-	ThreatLevel  string    `json:"threat_level"` // WARNING, CRITICAL_RANSOMWARE, ANOMALOUS_VELOCITY
+	ThreatLevel  string    `json:"threat_level"` // WARNING, CRITICAL_CORRUPTION, ANOMALOUS_VELOCITY
 	SessionID    string    `json:"session_id"`
 	EntityID     string    `json:"entity_id"`
 	Entropy      float64   `json:"entropy"`

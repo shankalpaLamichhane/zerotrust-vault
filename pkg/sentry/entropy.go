@@ -6,7 +6,7 @@ import (
 
 // ComputeShannonEntropy calculates the Shannon entropy H(X) = -Σ P(x) log2 P(x) in bits per byte.
 // Typical plaintext JSON/English public records: 3.0 to 4.8.
-// Strongly encrypted or compressed ransomware payloads (AES, ChaCha20): 7.2 to 8.0.
+// Compressed binary, encrypted, or corrupted payloads: 7.2 to 8.0.
 func ComputeShannonEntropy(data []byte) float64 {
 	if len(data) == 0 {
 		return 0.0
@@ -36,7 +36,7 @@ type ThreatCategory string
 const (
 	ThreatBenign     ThreatCategory = "BENIGN_PLAINTEXT"
 	ThreatSuspicious ThreatCategory = "SUSPICIOUS_HIGH_ENTROPY"
-	ThreatRansomware ThreatCategory = "CRITICAL_RANSOMWARE_ENCRYPTED"
+	ThreatCorrupted ThreatCategory = "CRITICAL_PAYLOAD_CORRUPTION"
 )
 
 // ClassifyEntropy categorizes an entropy measurement.
@@ -46,7 +46,7 @@ func ClassifyEntropy(entropy float64, threshold float64) (ThreatCategory, bool) 
 	}
 
 	if entropy >= threshold {
-		return ThreatRansomware, true
+		return ThreatCorrupted, true
 	} else if entropy >= 6.0 {
 		return ThreatSuspicious, false
 	}

@@ -39,8 +39,8 @@ cli-tamper: build
 	./$(CLI_BINARY_NAME) audit --blocks=100 --tamper
 
 cli-sentry: build
-	@echo "==> Evaluating ransomware entropy detection..."
-	./$(CLI_BINARY_NAME) sentry-check --ransomware
+	@echo "==> Evaluating payload corruption entropy detection..."
+	./$(CLI_BINARY_NAME) sentry-check --corrupt
 
 cli-bench: build
 	@echo "==> Running CLI benchmark suite across 10,000 records..."
